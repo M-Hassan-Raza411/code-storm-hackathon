@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
+import { useMemo, useState } from 'react'
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown,
   CircleHelp, Command, Compass, FileText, Gauge, Layers3, MapPinned,
   Menu, Plus, Search, Settings2, ShieldCheck, Sparkles, X, Zap,
 } from 'lucide-react'
+import MapPanel from './components/MapPanel'
+import './styles/enhancements.css'
 
 type NavItem = { label: string; icon: typeof Gauge; section: string }
 
@@ -23,56 +23,6 @@ const setupItems = [
   { number: '02', title: 'Connect your data', detail: 'Choose the data sources and services your solution needs.', icon: Layers3 },
   { number: '03', title: 'Shape the experience', detail: 'Enable only the workflows that solve the problem.', icon: Sparkles },
 ]
-
-function WeatherSnapshot() {
-  const [weather, setWeather] = useState<{ temperature: number; humidity: number; wind: number; label: string } | null>(null)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=24.8607&longitude=67.0011&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia%2FKarachi', { signal: controller.signal })
-      .then((response) => { if (!response.ok) throw new Error('Weather unavailable'); return response.json() })
-      .then((data) => {
-        const code = data.current.weather_code as number
-        const label = code === 0 ? 'Clear sky' : code < 3 ? 'Partly cloudy' : code < 50 ? 'Cloudy' : code < 70 ? 'Rain nearby' : code < 80 ? 'Snow' : 'Showers'
-        setWeather({ temperature: data.current.temperature_2m, humidity: data.current.relative_humidity_2m, wind: data.current.wind_speed_10m, label })
-        setStatus('ready')
-      })
-      .catch((error) => { if (error.name !== 'AbortError') setStatus('error') })
-    return () => controller.abort()
-  }, [])
-
-  return <aside className="map-weather-card">
-    <div className="map-panel-kicker">LIVE CONDITIONS <span className={status === 'ready' ? 'api-live-dot' : 'api-muted-dot'} /></div>
-    <div className="weather-place">Karachi, Pakistan</div>
-    {status === 'loading' && <p className="weather-state">Fetching current conditions…</p>}
-    {status === 'error' && <p className="weather-state">Live weather is temporarily unavailable.</p>}
-    {weather && <>
-      <div className="weather-temperature">{Math.round(weather.temperature)}°<span>{weather.label}</span></div>
-      <div className="weather-details"><span><small>HUMIDITY</small><strong>{weather.humidity}%</strong></span><span><small>WIND</small><strong>{weather.wind} km/h</strong></span></div>
-    </>}
-    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="weather-credit">Weather by Open-Meteo ↗</a>
-  </aside>
-}
-
-function MapWorkspace() {
-  return <section className="map-workspace">
-    <div className="map-intro"><div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the map.</h2><p>A real, interactive map layer is ready for challenge-specific locations and datasets.</p></div><span className="map-source"><span /> OPENSTREETMAP</span></div>
-    <div className="map-layout">
-      <div className="map-frame">
-        <MapContainer center={[24.8607, 67.0011]} zoom={11} scrollWheelZoom className="leaflet-map">
-          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          <CircleMarker center={[24.8607, 67.0011]} radius={9} pathOptions={{ color: '#c8f169', fillColor: '#c8f169', fillOpacity: 0.9, weight: 3 }}>
-            <Popup>Karachi map centre · Demo reference point</Popup>
-          </CircleMarker>
-        </MapContainer>
-        <div className="map-overlay-label"><span /> INTERACTIVE MAP <small>DRAG · ZOOM · EXPLORE</small></div>
-      </div>
-      <WeatherSnapshot />
-    </div>
-    <p className="map-disclaimer">Map tiles © OpenStreetMap contributors. The centre marker is illustrative; challenge data will supply real locations when available.</p>
-  </section>
-}
 
 function App() {
   const [active, setActive] = useState('Overview')
@@ -92,11 +42,11 @@ function App() {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
-        <a className="brand" href="#" onClick={() => setActive('Overview')}>
+        <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setActive('Overview') }}>
           <span className="brand-mark"><Command size={18} strokeWidth={2.2} /></span>
           <span className="brand-copy"><strong>fieldwork<span>.</span></strong><small>CODESTORM WORKSPACE</small></span>
         </a>
-        <button className="workspace-switcher">
+        <button className="workspace-switcher" onClick={() => setActive('Overview')}>
           <span className="workspace-avatar">C</span>
           <span className="workspace-name"><strong>CodeStorm 2026</strong><small>Personal workspace</small></span>
           <ChevronDown size={15} />
@@ -105,7 +55,7 @@ function App() {
         <nav className="main-nav" aria-label="Main navigation">
           {navItems.filter((item) => item.section === 'WORKSPACE').map((item) => {
             const Icon = item.icon
-            return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMenuOpen(false) }}><Icon size={17} /><span>{item.label}</span>{item.label === 'Reports' && <span className="nav-count">0</span>}</button>
+            return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMenuOpen(false) }}><Icon size={17} /><span>{item.label}</span>{item.label === 'Reports' && <span className="nav-count">—</span>}</button>
           })}
         </nav>
         <div className="side-label system-label">CONFIGURATION</div>
@@ -139,11 +89,11 @@ function App() {
             <button className="help-button" onClick={() => setActive('Settings')}><CircleHelp size={16} /><span>Help</span></button>
           </div>
         </header>
-        {searchOpen && <div className="search-panel"><Search size={17} /><input autoFocus placeholder="Search workspace..." value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearchOpen(false); setQuery('') } }} /><button onClick={() => { setSearchOpen(false); setQuery('') }}><X size={16} /></button><div className="search-results">{filteredNav.map((item) => <button key={item.label} onClick={() => { setActive(item.label); setSearchOpen(false); setQuery('') }}><item.icon size={15} />{item.label}<ArrowUpRight size={13} /></button>)}</div></div>}
+        {searchOpen && <div className="search-panel"><Search size={17} /><input autoFocus placeholder="Search workspace..." value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearchOpen(false); setQuery('') } if (event.key === 'Enter' && filteredNav[0]) { setActive(filteredNav[0].label); setSearchOpen(false); setQuery('') } }} /><button aria-label="Close search" onClick={() => { setSearchOpen(false); setQuery('') }}><X size={16} /></button><div className="search-results">{filteredNav.map((item) => <button key={item.label} onClick={() => { setActive(item.label); setSearchOpen(false); setQuery('') }}><item.icon size={15} />{item.label}<ArrowUpRight size={13} /></button>)}</div></div>}
         {notice && <div className="notice-popover"><strong>You're all caught up.</strong><p>Workspace notifications will appear here.</p></div>}
         <div className="content-wrap">
           <div className="page-heading">
-            <div><div className="eyebrow"><span className="eyebrow-dot" /> CODESTORM / 2026</div><h1>{pageTitle}<span className="heading-period">.</span></h1><p className="page-subtitle">{active === 'Overview' ? 'A clear view of what’s ready, what’s next, and what needs your attention.' : `Your ${active.toLowerCase()} workspace. Modules can be tailored to the official challenge.`}</p></div>
+            <div><div className="eyebrow"><span className="eyebrow-dot" /> CODESTORM / 2026</div><h1>{pageTitle}<span className="heading-period">.</span></h1><p className="page-subtitle">{active === 'Overview' ? 'A clear view of what’s ready, what’s next, and what needs your attention.' : active === 'Live map' ? 'Explore the city with live, key-free weather data and open map tiles.' : `Your ${active.toLowerCase()} workspace. Modules can be tailored to the official challenge.`}</p></div>
             <div className="heading-actions"><span className="live-status"><span /> SYSTEM READY</span><button className="primary-button" onClick={() => setActive('Settings')}><Plus size={16} /> Configure workspace</button></div>
           </div>
           {active === 'Overview' ? (
@@ -155,8 +105,8 @@ function App() {
               </section>
               <section className="metrics-grid" aria-label="Workspace status">
                 <article className="metric-card"><div className="metric-top"><span>CHALLENGE STATUS</span><span className="metric-icon violet"><Compass size={16} /></span></div><div className="metric-value metric-text">Awaiting brief</div><div className="metric-foot"><span className="metric-muted">Official track not announced</span></div></article>
-                <article className="metric-card"><div className="metric-top"><span>ACTIVE MODULES</span><span className="metric-icon blue"><Layers3 size={16} /></span></div><div className="metric-value">00</div><div className="metric-foot"><span className="metric-muted">Ready to be configured</span></div></article>
-                <article className="metric-card"><div className="metric-top"><span>DATA CONNECTIONS</span><span className="metric-icon green"><Zap size={16} /></span></div><div className="metric-value">00</div><div className="metric-foot"><span className="metric-muted">No external services required yet</span></div></article>
+                <article className="metric-card"><div className="metric-top"><span>ACTIVE MODULES</span><span className="metric-icon blue"><Layers3 size={16} /></span></div><div className="metric-value">01</div><div className="metric-foot"><span className="metric-muted">Interactive city map online</span></div></article>
+                <article className="metric-card"><div className="metric-top"><span>DATA CONNECTIONS</span><span className="metric-icon green"><Zap size={16} /></span></div><div className="metric-value">01</div><div className="metric-foot"><span className="metric-muted">Open-Meteo · no API key</span></div></article>
                 <article className="metric-card"><div className="metric-top"><span>BUILD READINESS</span><span className="metric-icon amber"><Activity size={16} /></span></div><div className="metric-value">01<span className="metric-denom"> / 03</span></div><div className="metric-foot"><span className="metric-positive"><ArrowUpRight size={13} /> Foundation in place</span></div></article>
               </section>
               <div className="section-heading"><div><span className="section-kicker">YOUR NEXT MOVES</span><h3>Start with the essentials</h3><p>Three decisions turn this foundation into a focused product.</p></div><button className="text-action" onClick={() => setActive('Settings')}>View setup <ArrowUpRight size={14} /></button></div>
@@ -164,16 +114,14 @@ function App() {
                 {setupItems.map((item) => { const Icon = item.icon; return <button className="setup-card" key={item.number} onClick={() => setActive(item.number === '02' ? 'Integrations' : 'Settings')}><div className="setup-card-top"><span>{item.number}</span><Icon size={18} /></div><h4>{item.title}</h4><p>{item.detail}</p><div className="setup-card-bottom"><span>OPEN STEP</span><ArrowUpRight size={15} /></div></button> })}
               </section>
               <section className="bottom-grid">
-                <article className="activity-panel"><div className="panel-heading"><div><span className="section-kicker">ACTIVITY</span><h3>Recent activity</h3></div><button className="quiet-button">All activity <ArrowUpRight size={13} /></button></div><div className="empty-activity"><span className="empty-icon"><Activity size={18} /></span><div><strong>A clean slate.</strong><p>Project updates, reports, and team actions will show up here.</p></div><span className="empty-time">—</span></div></article>
-                <article className="stack-panel"><div className="panel-heading"><div><span className="section-kicker">FOUNDATION</span><h3>Under the hood</h3></div><span className="stack-status"><Check size={12} /> READY</span></div><div className="stack-list"><div><span className="stack-symbol react-symbol">R</span><span><strong>React + TypeScript</strong><small>Frontend foundation</small></span><Check size={15} /></div><div><span className="stack-symbol api-symbol"><Zap size={15} /></span><span><strong>API layer</strong><small>Backend-independent client</small></span><Check size={15} /></div><div><span className="stack-symbol deploy-symbol"><Command size={15} /></span><span><strong>Deployment-ready</strong><small>Vercel configuration</small></span><Check size={15} /></div></div></article>
+                <article className="activity-panel"><div className="panel-heading"><div><span className="section-kicker">ACTIVITY</span><h3>Recent activity</h3></div><span className="stack-status"><Check size={12} /> UP TO DATE</span></div><div className="empty-activity"><span className="empty-icon"><Activity size={18} /></span><div><strong>A clean slate.</strong><p>Project updates, reports, and team actions will show up here.</p></div><span className="empty-time">—</span></div></article>
+                <article className="stack-panel"><div className="panel-heading"><div><span className="section-kicker">FOUNDATION</span><h3>Under the hood</h3></div><span className="stack-status"><Check size={12} /> READY</span></div><div className="stack-list"><div><span className="stack-symbol react-symbol">R</span><span><strong>React + TypeScript</strong><small>Frontend foundation</small></span><Check size={15} /></div><div><span className="stack-symbol api-symbol"><Zap size={15} /></span><span><strong>Open-Meteo + OSM</strong><small>Live weather and map tiles</small></span><Check size={15} /></div><div><span className="stack-symbol deploy-symbol"><Command size={15} /></span><span><strong>Vercel deployment</strong><small>Production pipeline</small></span><Check size={15} /></div></div></article>
               </section>
             </>
-          ) : active === 'Live map' ? (
-            <MapWorkspace />
-          ) : (
+          ) : active === 'Live map' ? <MapPanel /> : (
             <section className="module-placeholder"><div className="module-icon"><PageIcon size={24} /></div><span className="section-kicker">CONFIGURABLE MODULE</span><h2>{active} will take shape here.</h2><p>This area is intentionally unopinionated until the official challenge is announced. We’ll add only the workflows, data, and interactions the problem actually requires.</p><button className="primary-button" onClick={() => setActive('Overview')}>Back to overview <ArrowDownRight size={15} /></button></section>
           )}
-          <footer className="app-footer"><span><span className="footer-mark">✳</span> Made for the work that matters.</span><span>CODESTORM 2026 <i /> FOUNDATION V0.1</span></footer>
+          <footer className="app-footer"><span><span className="footer-mark">✳</span> Made for the work that matters.</span><span>CODESTORM 2026 <i /> FOUNDATION V0.2</span></footer>
         </div>
       </main>
     </div>
