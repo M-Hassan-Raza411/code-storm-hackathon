@@ -169,3 +169,20 @@ Cloudinary has **not** been configured. Prefer Supabase Storage if uploads are r
 - [ ] A clean demo path is tested before submission.
 
 **Default decision until the challenge is announced:** keep the backend as a minimal, secure API foundation. Do not build a speculative product.
+
+## Foundation status and current API contract
+
+Run: `cd backend && npm install && cp .env.example .env && npm run dev` (Node 22+, port 3000).
+
+| Method | Path | Auth | Success `data` |
+|---|---|---|---|
+| GET | `/api/health` | none | `{ "status": "ok" }` |
+| GET | `/api/me` | `Authorization: Bearer <Supabase access token>` | `{ "id", "email" }` |
+
+Error codes: `VALIDATION_ERROR` 400, `INVALID_JSON` 400, `UNAUTHORIZED` 401, `NOT_FOUND` 404, `PAYLOAD_TOO_LARGE` 413, `INTERNAL_ERROR` 500, `AI_UNAVAILABLE` 502, `SERVICE_UNAVAILABLE` 503.
+
+Reusable pieces: `lib/http.js` (responses and errors), `lib/validate.js` (zod), `lib/auth.js` (auth guard), `integrations/supabase.js`, `integrations/ai.js` (Gemini, validated JSON output). Domain routes are added in `routes/index.js` after the brief.
+
+Verified locally: health, 404, invalid JSON, missing token, unconfigured database and CORS preflight. Not yet tested: real Supabase and Gemini calls, and Vercel deployment (project root `backend`).
+
+Note for frontend: `apiRequest` currently drops the error body; read `error.message` from it to show useful messages.

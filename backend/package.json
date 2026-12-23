@@ -1,0 +1,19 @@
+{
+  "name": "codestorm-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2",
+    "cors": "^2.8.5",
+    "express": "^5",
+    "zod": "^4"
+  }
+}
