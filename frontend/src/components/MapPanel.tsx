@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import 'leaflet/dist/leaflet.css'
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin } from 'lucide-react'
 import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet'
 
@@ -11,9 +12,7 @@ type CurrentWeather = {
   wind_speed_10m: number
   is_day: number
 }
-
 type WeatherResponse = { current: CurrentWeather }
-
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=24.8607&longitude=67.0011&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day&timezone=Asia%2FKarachi'
 
 function weatherDescription(code: number) {
@@ -27,10 +26,9 @@ function weatherDescription(code: number) {
   if ([95, 96, 99].includes(code)) return 'Thunderstorm'
   return 'Weather conditions'
 }
-
 function WeatherIcon({ code, isDay }: { code: number; isDay: number }) {
   if (code === 0 || code === 1) return <Sun size={25} />
-  if (code === 2 || code === 3) return <Cloud size={25} />
+  if ([2, 3].includes(code)) return <Cloud size={25} />
   if ([45, 48].includes(code)) return <CloudFog size={25} />
   if ([51, 53, 55, 56, 57].includes(code)) return <CloudDrizzle size={25} />
   if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return <CloudRain size={25} />
@@ -43,7 +41,6 @@ export default function MapPanel() {
   const [weather, setWeather] = useState<CurrentWeather | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
   async function loadWeather(signal?: AbortSignal) {
     setLoading(true)
     setError('')
@@ -59,31 +56,22 @@ export default function MapPanel() {
       if (!signal?.aborted) setLoading(false)
     }
   }
-
   useEffect(() => {
     const controller = new AbortController()
     void loadWeather(controller.signal)
     return () => controller.abort()
   }, [])
-
   return (
     <section className="map-workspace">
       <div className="map-intro">
-        <div>
-          <span className="section-kicker">GEOSPATIAL FOUNDATION</span>
-          <h2>Explore the city.</h2>
-          <p>An interactive OpenStreetMap view with live conditions from Open-Meteo. No API key required.</p>
-        </div>
+        <div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the city.</h2><p>An interactive OpenStreetMap view with live conditions from Open-Meteo. No API key required.</p></div>
         <div className="map-source"><span /> OPEN DATA SOURCES</div>
       </div>
       <div className="map-layout">
         <div className="map-frame">
           <div className="map-overlay-label"><MapPin size={13} /><span>KARACHI, PAKISTAN</span><small>DEFAULT VIEW</small></div>
           <MapContainer center={[24.8607, 67.0011]} zoom={11} scrollWheelZoom zoomControl={false} className="leaflet-map">
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <ZoomControl position="bottomright" />
           </MapContainer>
         </div>
