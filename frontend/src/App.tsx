@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown,
   CircleHelp, Command, Compass, FileText, Gauge, Layers3, MapPinned,
@@ -21,6 +23,56 @@ const setupItems = [
   { number: '02', title: 'Connect your data', detail: 'Choose the data sources and services your solution needs.', icon: Layers3 },
   { number: '03', title: 'Shape the experience', detail: 'Enable only the workflows that solve the problem.', icon: Sparkles },
 ]
+
+function WeatherSnapshot() {
+  const [weather, setWeather] = useState<{ temperature: number; humidity: number; wind: number; label: string } | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=24.8607&longitude=67.0011&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia%2FKarachi', { signal: controller.signal })
+      .then((response) => { if (!response.ok) throw new Error('Weather unavailable'); return response.json() })
+      .then((data) => {
+        const code = data.current.weather_code as number
+        const label = code === 0 ? 'Clear sky' : code < 3 ? 'Partly cloudy' : code < 50 ? 'Cloudy' : code < 70 ? 'Rain nearby' : code < 80 ? 'Snow' : 'Showers'
+        setWeather({ temperature: data.current.temperature_2m, humidity: data.current.relative_humidity_2m, wind: data.current.wind_speed_10m, label })
+        setStatus('ready')
+      })
+      .catch((error) => { if (error.name !== 'AbortError') setStatus('error') })
+    return () => controller.abort()
+  }, [])
+
+  return <aside className="map-weather-card">
+    <div className="map-panel-kicker">LIVE CONDITIONS <span className={status === 'ready' ? 'api-live-dot' : 'api-muted-dot'} /></div>
+    <div className="weather-place">Karachi, Pakistan</div>
+    {status === 'loading' && <p className="weather-state">Fetching current conditions…</p>}
+    {status === 'error' && <p className="weather-state">Live weather is temporarily unavailable.</p>}
+    {weather && <>
+      <div className="weather-temperature">{Math.round(weather.temperature)}°<span>{weather.label}</span></div>
+      <div className="weather-details"><span><small>HUMIDITY</small><strong>{weather.humidity}%</strong></span><span><small>WIND</small><strong>{weather.wind} km/h</strong></span></div>
+    </>}
+    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="weather-credit">Weather by Open-Meteo ↗</a>
+  </aside>
+}
+
+function MapWorkspace() {
+  return <section className="map-workspace">
+    <div className="map-intro"><div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the map.</h2><p>A real, interactive map layer is ready for challenge-specific locations and datasets.</p></div><span className="map-source"><span /> OPENSTREETMAP</span></div>
+    <div className="map-layout">
+      <div className="map-frame">
+        <MapContainer center={[24.8607, 67.0011]} zoom={11} scrollWheelZoom className="leaflet-map">
+          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <CircleMarker center={[24.8607, 67.0011]} radius={9} pathOptions={{ color: '#c8f169', fillColor: '#c8f169', fillOpacity: 0.9, weight: 3 }}>
+            <Popup>Karachi map centre · Demo reference point</Popup>
+          </CircleMarker>
+        </MapContainer>
+        <div className="map-overlay-label"><span /> INTERACTIVE MAP <small>DRAG · ZOOM · EXPLORE</small></div>
+      </div>
+      <WeatherSnapshot />
+    </div>
+    <p className="map-disclaimer">Map tiles © OpenStreetMap contributors. The centre marker is illustrative; challenge data will supply real locations when available.</p>
+  </section>
+}
 
 function App() {
   const [active, setActive] = useState('Overview')
@@ -116,6 +168,8 @@ function App() {
                 <article className="stack-panel"><div className="panel-heading"><div><span className="section-kicker">FOUNDATION</span><h3>Under the hood</h3></div><span className="stack-status"><Check size={12} /> READY</span></div><div className="stack-list"><div><span className="stack-symbol react-symbol">R</span><span><strong>React + TypeScript</strong><small>Frontend foundation</small></span><Check size={15} /></div><div><span className="stack-symbol api-symbol"><Zap size={15} /></span><span><strong>API layer</strong><small>Backend-independent client</small></span><Check size={15} /></div><div><span className="stack-symbol deploy-symbol"><Command size={15} /></span><span><strong>Deployment-ready</strong><small>Vercel configuration</small></span><Check size={15} /></div></div></article>
               </section>
             </>
+          ) : active === 'Live map' ? (
+            <MapWorkspace />
           ) : (
             <section className="module-placeholder"><div className="module-icon"><PageIcon size={24} /></div><span className="section-kicker">CONFIGURABLE MODULE</span><h2>{active} will take shape here.</h2><p>This area is intentionally unopinionated until the official challenge is announced. We’ll add only the workflows, data, and interactions the problem actually requires.</p><button className="primary-button" onClick={() => setActive('Overview')}>Back to overview <ArrowDownRight size={15} /></button></section>
           )}
