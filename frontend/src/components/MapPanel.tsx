@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin } from 'lucide-react'
+import '../styles/forecast.css'
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin, Clock3, CloudSun } from 'lucide-react'
 import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet'
 
 type CurrentWeather = {
+  time: string
   temperature_2m: number
   apparent_temperature: number
   relative_humidity_2m: number
@@ -12,8 +14,16 @@ type CurrentWeather = {
   wind_speed_10m: number
   is_day: number
 }
-type WeatherResponse = { current: CurrentWeather }
-const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=24.8607&longitude=67.0011&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day&timezone=Asia%2FKarachi'
+type HourlyWeather = {
+  time: string[]
+  temperature_2m: number[]
+  precipitation_probability: number[]
+  precipitation: number[]
+  weather_code: number[]
+}
+type WeatherResponse = { current: CurrentWeather; hourly: HourlyWeather }
+
+const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=24.8607&longitude=67.0011&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&forecast_days=1&timezone=Asia%2FKarachi'
 
 function weatherDescription(code: number) {
   if (code === 0) return 'Clear sky'
@@ -26,21 +36,32 @@ function weatherDescription(code: number) {
   if ([95, 96, 99].includes(code)) return 'Thunderstorm'
   return 'Weather conditions'
 }
-function WeatherIcon({ code, isDay }: { code: number; isDay: number }) {
-  if (code === 0 || code === 1) return <Sun size={25} />
-  if ([2, 3].includes(code)) return <Cloud size={25} />
-  if ([45, 48].includes(code)) return <CloudFog size={25} />
-  if ([51, 53, 55, 56, 57].includes(code)) return <CloudDrizzle size={25} />
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return <CloudRain size={25} />
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return <CloudSnow size={25} />
-  if ([95, 96, 99].includes(code)) return <CloudLightning size={25} />
-  return isDay ? <Sun size={25} /> : <Cloud size={25} />
+
+function WeatherIcon({ code, isDay, size = 25 }: { code: number; isDay: number; size?: number }) {
+  if (code === 0 || code === 1) return <Sun size={size} />
+  if ([2, 3].includes(code)) return <Cloud size={size} />
+  if ([45, 48].includes(code)) return <CloudFog size={size} />
+  if ([51, 53, 55, 56, 57].includes(code)) return <CloudDrizzle size={size} />
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return <CloudRain size={size} />
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return <CloudSnow size={size} />
+  if ([95, 96, 99].includes(code)) return <CloudLightning size={size} />
+  return isDay ? <Sun size={size} /> : <Cloud size={size} />
+}
+
+function formatHour(value: string) {
+  return new Intl.DateTimeFormat('en-PK', {
+    hour: 'numeric',
+    timeZone: 'Asia/Karachi',
+  }).format(new Date(value))
 }
 
 export default function MapPanel() {
   const [weather, setWeather] = useState<CurrentWeather | null>(null)
+  const [hourly, setHourly] = useState<Array<{ time: string; temperature: number; rainChance: number; code: number }>>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+
   async function loadWeather(signal?: AbortSignal) {
     setLoading(true)
     setError('')
@@ -48,7 +69,17 @@ export default function MapPanel() {
       const response = await fetch(WEATHER_URL, { signal })
       if (!response.ok) throw new Error('Weather service is temporarily unavailable.')
       const data = await response.json() as WeatherResponse
+      const currentIndex = data.hourly.time.findIndex((time) => time >= data.current.time)
+      const start = Math.max(0, currentIndex)
+      const nextHours = data.hourly.time.slice(start, start + 6).map((time, index) => ({
+        time,
+        temperature: data.hourly.temperature_2m[start + index],
+        rainChance: data.hourly.precipitation_probability[start + index],
+        code: data.hourly.weather_code[start + index],
+      }))
       setWeather(data.current)
+      setHourly(nextHours)
+      setUpdatedAt(new Date())
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
       setError(err instanceof Error ? err.message : 'Could not load current weather.')
@@ -56,15 +87,19 @@ export default function MapPanel() {
       if (!signal?.aborted) setLoading(false)
     }
   }
+
   useEffect(() => {
     const controller = new AbortController()
     void loadWeather(controller.signal)
     return () => controller.abort()
   }, [])
+
+  const maxRainChance = Math.max(20, ...hourly.map((hour) => hour.rainChance))
+
   return (
     <section className="map-workspace">
       <div className="map-intro">
-        <div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the city.</h2><p>An interactive OpenStreetMap view with live conditions from Open-Meteo. No API key required.</p></div>
+        <div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the city.</h2><p>An interactive OpenStreetMap view with current conditions and a six-hour outlook. No API key required.</p></div>
         <div className="map-source"><span /> OPEN DATA SOURCES</div>
       </div>
       <div className="map-layout">
@@ -76,11 +111,11 @@ export default function MapPanel() {
           </MapContainer>
         </div>
         <aside className="map-weather-card">
-          <div className="map-panel-kicker"><span className="api-live-dot" /> LIVE CITY CONDITIONS</div>
+          <div className="map-panel-kicker"><span className="api-live-dot" /> CURRENT CITY CONDITIONS</div>
           <div className="weather-place">Karachi <span>PK</span></div>
-          {loading && <div className="weather-loading"><span className="loading-orbit" />Fetching current conditions…</div>}
+          {loading && !weather && <div className="weather-loading"><span className="loading-orbit" />Fetching current conditions…</div>}
           {error && <div className="weather-error"><p>{error}</p><button onClick={() => void loadWeather()}><RefreshCw size={13} /> Try again</button></div>}
-          {weather && !loading && <>
+          {weather && <>
             <div className="weather-main"><WeatherIcon code={weather.weather_code} isDay={weather.is_day} /><div className="weather-temperature">{Math.round(weather.temperature_2m)}°<small>C</small></div></div>
             <div className="weather-state">{weatherDescription(weather.weather_code)}</div>
             <div className="weather-feels">Feels like {Math.round(weather.apparent_temperature)}°C</div>
@@ -89,12 +124,25 @@ export default function MapPanel() {
               <div><Wind size={15} /><span><small>WIND</small><strong>{Math.round(weather.wind_speed_10m)} km/h</strong></span></div>
               <div><CloudRain size={15} /><span><small>PRECIPITATION</small><strong>{weather.precipitation} mm</strong></span></div>
             </div>
-            <button className="weather-refresh" onClick={() => void loadWeather()}><RefreshCw size={13} /> Refresh conditions</button>
+            <div className="forecast-heading"><span><Clock3 size={13} /> NEXT 6 HOURS</span><span>RAIN CHANCE</span></div>
+            <div className="hourly-forecast">
+              {hourly.map((hour) => (
+                <div className="hourly-item" key={hour.time}>
+                  <span className="hourly-time">{formatHour(hour.time)}</span>
+                  <WeatherIcon code={hour.code} isDay={1} size={17} />
+                  <strong>{Math.round(hour.temperature)}°</strong>
+                  <span className="rain-track"><i style={{ width: `${Math.min(100, (hour.rainChance / maxRainChance) * 100)}%` }} /></span>
+                  <small>{hour.rainChance}%</small>
+                </div>
+              ))}
+            </div>
+            <button className="weather-refresh" onClick={() => void loadWeather()} disabled={loading}><RefreshCw size={13} className={loading ? 'refresh-spinning' : ''} /> {loading ? 'Updating…' : 'Refresh conditions'}</button>
           </>}
+          {updatedAt && <div className="weather-updated"><CloudSun size={12} /> Updated {updatedAt.toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Karachi' })} PKT</div>}
           <a className="weather-credit" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo ↗</a>
         </aside>
       </div>
-      <p className="map-disclaimer">Map tiles © OpenStreetMap contributors. Weather values are current model data, not emergency or safety alerts. Map opens centred on Karachi as a neutral demo location; no device location is collected.</p>
+      <p className="map-disclaimer">Map tiles © OpenStreetMap contributors. Weather values are forecast model data, not emergency or safety alerts. Map opens centred on Karachi as a neutral demo location; no device location is collected.</p>
     </section>
   )
 }
