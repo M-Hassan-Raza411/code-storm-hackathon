@@ -1,0 +1,71 @@
+/* Dedicated AAB reporting page: title → location picker → one report form. */
+.map-workspace:has(.report-composer){width:min(100% - 40px,900px);max-width:900px;margin:0 auto;padding:34px 0 68px}
+.map-workspace:has(.report-composer)>.map-intro.report-page-intro{display:flex!important;align-items:center;justify-content:space-between;gap:20px;min-height:0;margin:0 auto 22px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
+.map-workspace:has(.report-composer) .report-page-intro>div:first-child{max-width:700px}
+.map-workspace:has(.report-composer) .report-page-intro .section-kicker{color:#6b8c7b;font-size:10px;font-weight:800;letter-spacing:.16em}
+.map-workspace:has(.report-composer) .report-page-intro h2{margin:8px 0 7px!important;color:#193d32!important;font-size:clamp(30px,4.2vw,43px)!important;line-height:1.06!important;letter-spacing:-.05em!important}
+.map-workspace:has(.report-composer) .report-page-intro p{max-width:610px;margin:0;color:#71847a;font-size:14px!important;line-height:1.65!important}
+.map-workspace:has(.report-composer) .report-page-intro .map-data-badge,
+.map-workspace:has(.report-composer) .report-page-intro .report-steps,
+.map-workspace:has(.report-composer) .report-page-intro .report-hero-art{display:none!important}
+.map-workspace:has(.report-composer)>.demo-data-banner,
+.map-workspace:has(.report-composer)>.offline-queue-banner,
+.map-workspace:has(.report-composer)>.incident-summary,
+.map-workspace:has(.report-composer) .map-footnote,
+.map-workspace:has(.report-composer) .map-side-column,
+.map-workspace:has(.report-composer)>.map-disclaimer{display:none!important}
+.map-workspace:has(.report-composer) .paani-map-layout{display:block!important;margin:0!important}
+.map-workspace:has(.report-composer) .paani-map-column{display:flex!important;flex-direction:column;align-items:stretch;gap:14px;max-width:780px;margin:0 auto}
+/* The map is deliberately compact: it only exists here to choose a report pin. */
+.map-workspace:has(.report-composer) .paani-map-frame{order:0;position:relative;top:auto;width:100%;height:auto;overflow:hidden;border:1px solid #dce8e1;border-radius:14px;background:#f4f7f3;box-shadow:0 8px 24px rgba(31,65,53,.045)}
+.map-workspace:has(.report-composer) .map-corner-label{position:absolute;top:11px;left:11px;z-index:500;padding:8px 11px;border:1px solid rgba(35,75,62,.1);border-radius:8px;background:rgba(255,255,255,.95);color:#315b4c;font-size:10px;font-weight:800;letter-spacing:.08em;backdrop-filter:blur(10px)}
+.map-workspace:has(.report-composer) .map-corner-label span{color:#769184}
+.map-workspace:has(.report-composer) .leaflet-map{height:190px!important;min-height:190px!important;width:100%;border-radius:0}
+.map-workspace:has(.report-composer) .flood-zone-toggle,
+.map-workspace:has(.report-composer) .map-legend{display:none!important}
+.map-workspace:has(.report-composer) .report-composer{order:1;width:100%;max-width:none!important;margin:0!important;padding:28px 32px 30px!important;border:1px solid #dce8e1;border-radius:14px;background:#fff;box-shadow:0 16px 45px rgba(31,65,53,.065);animation:report-flow-in .42s cubic-bezier(.2,.72,.25,1) both}
+.map-workspace:has(.report-composer) .composer-heading{position:relative;align-items:flex-start;gap:14px;margin:0 0 8px;padding:0 0 18px;border-bottom:1px solid #edf1ed}
+.map-workspace:has(.report-composer) .composer-heading>div:first-child{max-width:590px}
+.map-workspace:has(.report-composer) .composer-heading .section-kicker{color:#789383;font-size:10px;font-weight:800;letter-spacing:.15em}
+.map-workspace:has(.report-composer) .composer-heading h3{margin:7px 0 6px!important;color:#193d32;font-size:22px!important;line-height:1.15;letter-spacing:-.035em}
+.map-workspace:has(.report-composer) .composer-heading p{margin:0;color:#71847a;font-size:13px;line-height:1.6}
+.map-workspace:has(.report-composer) .composer-heading .composer-illustration{width:72px;height:58px;flex:0 0 72px;margin-left:auto;opacity:.9}
+.map-workspace:has(.report-composer) .composer-heading>button{display:none!important}
+.map-workspace:has(.report-composer) .composer-help{margin:14px 0 10px;color:#60796d;font-size:12px;line-height:1.6}
+.map-workspace:has(.report-composer) .use-location-button{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 12px;border:1px solid #cbded3;border-radius:9px;background:#f5faf6;color:#285d4c;font-size:12px;font-weight:750;transition:background .18s,border-color .18s,transform .18s}
+.map-workspace:has(.report-composer) .use-location-button:hover{transform:translateY(-1px);border-color:#8fb5a0;background:#edf6ef}
+.map-workspace:has(.report-composer) .selected-location{margin:0 0 12px;color:#427a62;font-size:12px;font-weight:650}
+.map-workspace:has(.report-composer) .composer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important;margin:14px 0 16px}
+.map-workspace:has(.report-composer) .composer-grid label{min-width:0}
+.map-workspace:has(.report-composer) .report-composer>label{display:block;margin:0 0 15px;color:#304c40;font-size:12px;font-weight:750;line-height:1.5}
+.map-workspace:has(.report-composer) .report-composer input:not([type=file]),
+.map-workspace:has(.report-composer) .report-composer textarea,
+.map-workspace:has(.report-composer) .report-composer select{display:block;width:100%;min-height:46px;margin-top:7px;padding:11px 13px;border:1px solid #dce6df;border-radius:9px;background:#fbfcfa;color:#243c32;font:inherit;font-size:14px;line-height:1.4;box-shadow:none;transition:border-color .18s,box-shadow .18s,background .18s}
+.map-workspace:has(.report-composer) .report-composer textarea{min-height:112px;resize:vertical}
+.map-workspace:has(.report-composer) .report-composer input:focus,
+.map-workspace:has(.report-composer) .report-composer textarea:focus,
+.map-workspace:has(.report-composer) .report-composer select:focus{outline:none;border-color:#6d9d84;background:#fff;box-shadow:0 0 0 3px rgba(91,145,113,.13)}
+.map-workspace:has(.report-composer) .photo-upload-block{margin:18px 0;padding:15px;border:1px solid #e1e9e3;border-radius:12px;background:#fafcf9}
+.map-workspace:has(.report-composer) .photo-upload-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:#304c40;font-size:13px;font-weight:750}
+.map-workspace:has(.report-composer) .photo-upload-heading>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-workspace:has(.report-composer) .photo-upload-heading small{display:block;width:100%;padding-left:25px;color:#819087;font-size:11px;font-weight:450}
+.map-workspace:has(.report-composer) .photo-dropzone{display:flex;min-height:106px;align-items:center;justify-content:center;flex-direction:column;gap:7px;border:1px dashed #bfd2c5;border-radius:10px;background:#f4f8f3;color:#547766;cursor:pointer;transition:border-color .18s,background .18s}
+.map-workspace:has(.report-composer) .photo-dropzone:hover{border-color:#6e9d81;background:#edf5ed}
+.map-workspace:has(.report-composer) .photo-dropzone img{max-height:190px;max-width:100%;object-fit:contain;border-radius:7px}
+.map-workspace:has(.report-composer) .photo-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.map-workspace:has(.report-composer) .photo-dropzone small,.map-workspace:has(.report-composer) .photo-upload-meta{color:#829188;font-size:11px}
+.map-workspace:has(.report-composer) .location-pick{display:flex;align-items:center;gap:9px;margin:14px 0;padding:11px 13px;border:1px solid #e3eae4;border-radius:9px;background:#f8faf7;color:#65786c;font-size:12px}
+.map-workspace:has(.report-composer) .location-pick.picked{border-color:#c6dfcd;background:#f1f8f1;color:#356a4e}
+.map-workspace:has(.report-composer) .location-pick span{flex:1;min-width:0;overflow-wrap:anywhere}
+.map-workspace:has(.report-composer) .report-submit-hint{margin:12px 0;color:#819087;font-size:12px;line-height:1.5}
+.map-workspace:has(.report-composer) .submit-report{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;gap:9px;border:0;border-radius:10px;background:#235b48;color:#fff;font-size:14px;font-weight:750;box-shadow:0 7px 18px rgba(35,91,72,.15);transition:transform .18s,background .18s,box-shadow .18s}
+.map-workspace:has(.report-composer) .submit-report:not(:disabled):hover{transform:translateY(-2px);background:#194a39;box-shadow:0 11px 23px rgba(35,91,72,.2)}
+.map-workspace:has(.report-composer) .submit-report:disabled{cursor:not-allowed;opacity:.48;box-shadow:none}
+.map-workspace:has(.report-composer) .report-composer button:focus-visible,
+.map-workspace:has(.report-composer) .report-composer input:focus-visible,
+.map-workspace:has(.report-composer) .report-composer textarea:focus-visible,
+.map-workspace:has(.report-composer) .report-composer select:focus-visible{outline:3px solid rgba(78,139,103,.28);outline-offset:2px}
+.map-workspace:has(.report-composer) .submit-error,.map-workspace:has(.report-composer) .submit-success{margin:12px 0;padding:11px 13px;border-radius:9px;font-size:13px;line-height:1.5}
+@keyframes report-flow-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){.map-workspace:has(.report-composer){width:min(100% - 24px,900px);padding:22px 0 44px}.map-workspace:has(.report-composer) .leaflet-map{height:175px!important;min-height:175px!important}.map-workspace:has(.report-composer) .report-composer{padding:22px 18px 24px!important}.map-workspace:has(.report-composer) .composer-grid{grid-template-columns:1fr!important;gap:11px!important}.map-workspace:has(.report-composer) .composer-heading h3{font-size:21px!important}.map-workspace:has(.report-composer) .composer-heading .composer-illustration{width:54px;height:46px;flex-basis:54px}}
+@media(prefers-reduced-motion:reduce){.map-workspace:has(.report-composer) *{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}

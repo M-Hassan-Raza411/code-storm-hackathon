@@ -1,0 +1,3 @@
+create or replace function public.enforce_paani_email_domain() returns trigger language plpgsql security definer set search_path = public, auth as $$ declare domain_name text; begin domain_name := lower(split_part(coalesce(new.email,''),'@',2)); if domain_name not in ('gmail.com','outlook.com','hotmail.com','live.com','msn.com') then raise exception using errcode='23514', message='Paani Alert accounts require a Gmail or Microsoft email address'; end if; return new; end; $$;
+drop trigger if exists enforce_paani_email_domain on auth.users;
+create trigger enforce_paani_email_domain before insert or update of email on auth.users for each row execute function public.enforce_paani_email_domain();
