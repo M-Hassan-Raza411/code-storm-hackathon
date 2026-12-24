@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import 'leaflet/dist/leaflet.css'
 import '../styles/forecast.css'
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin, Clock3, CloudSun } from 'lucide-react'
-import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet'
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin, Clock3, CloudSun, Search, X, ArrowUpRight } from 'lucide-react'
+import { MapContainer, TileLayer, ZoomControl, useMap } from 'react-leaflet'
 
 type CurrentWeather = {
   time: string
@@ -22,7 +22,17 @@ type HourlyWeather = {
   weather_code: number[]
 }
 type WeatherResponse = { current: CurrentWeather; hourly: HourlyWeather }
-
+type PlaceFeature = {
+  geometry: { coordinates: [number, number] }
+  properties: {
+    name?: string
+    street?: string
+    district?: string
+    city?: string
+    state?: string
+    country?: string
+  }
+}
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=24.8607&longitude=67.0011&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&forecast_days=1&timezone=Asia%2FKarachi'
 
 function weatherDescription(code: number) {
@@ -49,10 +59,71 @@ function WeatherIcon({ code, isDay, size = 25 }: { code: number; isDay: number; 
 }
 
 function formatHour(value: string) {
-  return new Intl.DateTimeFormat('en-PK', {
-    hour: 'numeric',
-    timeZone: 'Asia/Karachi',
-  }).format(new Date(value))
+  return new Intl.DateTimeFormat('en-PK', { hour: 'numeric', timeZone: 'Asia/Karachi' }).format(new Date(value))
+}
+
+function MapSearchControl() {
+  const map = useMap()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<PlaceFeature[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function searchPlaces(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const term = query.trim()
+    if (!term || loading) return
+    setLoading(true)
+    setError('')
+    setResults([])
+    try {
+      const url = new URL('https://photon.komoot.io/api/')
+      url.searchParams.set('q', term)
+      url.searchParams.set('limit', '5')
+      url.searchParams.set('lang', 'en')
+      const response = await fetch(url)
+      if (!response.ok) throw new Error('Place search is temporarily unavailable.')
+      const data = await response.json() as { features?: PlaceFeature[] }
+      const places = data.features ?? []
+      if (!places.length) {
+        setError('No matching places found. Try a nearby landmark or area.')
+      } else {
+        setResults(places)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not search places.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function selectPlace(place: PlaceFeature) {
+    const [longitude, latitude] = place.geometry.coordinates
+    map.flyTo([latitude, longitude], 15, { duration: 1.1 })
+    const p = place.properties
+    setQuery([p.name, p.district || p.city, p.state].filter((part, index, all) => part && all.indexOf(part) === index).join(', '))
+    setResults([])
+    setError('')
+  }
+
+  return (
+    <div className="map-search-control">
+      <form className="map-search-form" onSubmit={searchPlaces}>
+        <Search size={15} />
+        <input aria-label="Search places on the map" placeholder="Find a place or area…" value={query} onChange={(event) => { setQuery(event.target.value); setResults([]); setError('') }} />
+        {query && <button type="button" className="map-search-clear" aria-label="Clear search" onClick={() => { setQuery(''); setResults([]); setError('') }}><X size={14} /></button>}
+        <button type="submit" aria-label="Search map" disabled={loading || !query.trim()}>{loading ? <span className="search-spinner" /> : <ArrowUpRight size={15} />}</button>
+      </form>
+      {error && <div className="map-search-message">{error}</div>}
+      {results.length > 0 && <div className="map-search-results">{results.map((place, index) => {
+        const p = place.properties
+        const title = p.name || p.street || 'Unnamed place'
+        const detail = [p.district || p.city, p.state, p.country].filter(Boolean).join(', ')
+        return <button type="button" key={`${title}-${index}`} onClick={() => selectPlace(place)}><MapPin size={14} /><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight size={13} /></button>
+      })}</div>}
+      <span className="map-search-credit">Search by Photon · OpenStreetMap data</span>
+    </div>
+  )
 }
 
 export default function MapPanel() {
@@ -99,7 +170,7 @@ export default function MapPanel() {
   return (
     <section className="map-workspace">
       <div className="map-intro">
-        <div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the city.</h2><p>An interactive OpenStreetMap view with current conditions and a six-hour outlook. No API key required.</p></div>
+        <div><span className="section-kicker">GEOSPATIAL FOUNDATION</span><h2>Explore the city.</h2><p>Search the map, explore places, and check current conditions with a six-hour outlook. No API key required.</p></div>
         <div className="map-source"><span /> OPEN DATA SOURCES</div>
       </div>
       <div className="map-layout">
@@ -108,6 +179,7 @@ export default function MapPanel() {
           <MapContainer center={[24.8607, 67.0011]} zoom={11} scrollWheelZoom zoomControl={false} className="leaflet-map">
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <ZoomControl position="bottomright" />
+            <MapSearchControl />
           </MapContainer>
         </div>
         <aside className="map-weather-card">
@@ -142,7 +214,7 @@ export default function MapPanel() {
           <a className="weather-credit" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo ↗</a>
         </aside>
       </div>
-      <p className="map-disclaimer">Map tiles © OpenStreetMap contributors. Weather values are forecast model data, not emergency or safety alerts. Map opens centred on Karachi as a neutral demo location; no device location is collected.</p>
+      <p className="map-disclaimer">Map tiles and place search use OpenStreetMap ecosystem data. Weather values are forecast model data, not emergency or safety alerts. Map opens centred on Karachi as a neutral demo location; no device location is collected.</p>
     </section>
   )
 }
