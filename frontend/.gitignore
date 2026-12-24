@@ -1,0 +1,31 @@
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Claude local configuration and session data
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.claude.json
+.claude.settings.json
+.claude-worktrees/
+.env.claude
+.env.claude.*
+**/.claude/
+**/CLAUDE.md
+**/CLAUDE.local.md
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.next/
+coverage/
+
+# Logs and local tooling
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

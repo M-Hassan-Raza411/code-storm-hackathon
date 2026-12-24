@@ -1,23 +1,20 @@
-# Claude Code local configuration and session data
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Claude local configuration and session data
 .claude/
 CLAUDE.md
 CLAUDE.local.md
 .claude.json
 .claude.settings.json
 .claude-worktrees/
-
-# Claude-related local environment files
 .env.claude
 .env.claude.*
-.claude.*
 **/.claude/
 **/CLAUDE.md
 **/CLAUDE.local.md
-
-# Secrets and environment files
-.env
-.env.*
-!.env.example
 
 # Dependencies and build output
 node_modules/
