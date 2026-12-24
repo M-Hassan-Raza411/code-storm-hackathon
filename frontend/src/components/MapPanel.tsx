@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import 'leaflet/dist/leaflet.css'
 import '../styles/forecast.css'
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin, Clock3, CloudSun, Search, X, ArrowUpRight, Plus, LocateFixed, AlertTriangle, Waves, Send } from 'lucide-react'
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun, Wind, Droplets, RefreshCw, MapPin, Clock3, CloudSun, Search, X, ArrowUpRight, Plus, LocateFixed, AlertTriangle, Send } from 'lucide-react'
 import { CircleMarker, MapContainer, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 
 type IssueType = 'Waterlogging' | 'Water shortage' | 'Drain blockage'

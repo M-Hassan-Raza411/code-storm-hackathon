@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
-  Activity, ArrowUpRight, Bell, ChevronDown, CircleHelp, CloudRain,
-  Droplets, FileWarning, Gauge, Layers3, MapPin, Menu, Plus, Search,
+  Activity, ArrowUpRight, ChevronDown, CircleHelp, CloudRain,
+  Droplets, FileWarning, Gauge, MapPin, Menu, Plus, Search,
   ShieldCheck, Waves, X, Zap,
 } from 'lucide-react'
 import MapPanel from './components/MapPanel'
