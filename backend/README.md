@@ -1,188 +1,209 @@
-# Backend Engineering Guide
+# Paani Alert — Backend Engineering Guide
 
-This folder is the backend workspace for the CodeStorm Hackathon project. The official challenge and product requirements are not known yet, so **do not commit to a particular problem domain or build speculative features**. The backend must stay small, modular, secure, and easy to adapt once the challenge is announced.
+This is the backend workspace for **Paani Alert**, a Karachi water and rainfall intelligence product built for CodeStorm 2026.
 
-## Team and responsibilities
+## Team ownership
 
-- **Project lead:** Hassan — makes product decisions, confirms the challenge, and coordinates the team.
-- **Frontend engineer:** ChatGPT — owns the React/Vite/TypeScript frontend, UI/UX, frontend architecture, and API integration contract.
-- **Backend engineer:** Claude — owns backend architecture, API endpoints, data model, integrations, server-side validation, and deployment configuration.
+- **Hassan — project lead:** product decisions, scope, judging/demo priorities.
+- **ChatGPT — frontend engineer:** React/Vite UI, map experience, responsive UX and frontend API integration.
+- **Claude — backend engineer:** Vercel API, Supabase schema/auth/storage, AI integrations, validation and deployment.
 
-Coordinate through this repository. Keep decisions and interface changes documented in commits or README updates rather than relying only on chat history.
+Coordinate through commits. If an endpoint or field changes, update this guide and notify the frontend engineer in the same commit.
 
-## Existing frontend
+## Product promise and trust model
 
-The starter frontend is in `/frontend`.
+Paani Alert helps residents understand local water issues by combining:
+1. Community-submitted observations (waterlogging, water shortage, blocked drains).
+2. Location and timestamp context.
+3. Weather/rainfall forecast context.
+4. A future verification/moderation workflow.
 
-- React 19 + Vite + TypeScript.
-- Run locally with `cd frontend && npm install && npm run dev`.
-- Build with `npm run build`.
-- The API helper is in `frontend/src/lib/api.ts`.
-- The frontend reads `VITE_API_BASE_URL` as its backend base URL.
+**Do not represent a community report as a verified incident, official alert, road closure, or emergency instruction.** The current frontend contains explicitly labelled illustrative demo markers and session-only reports. Do not turn those samples into production seed incidents or imply they are live. Keep source, status, submitted_at, verified_at and confidence distinct.
 
-Keep the frontend/backend contract stable. Agree on endpoint paths, request bodies, response shapes, and error formats before changing either side. If the contract changes, update the frontend and this document together.
+Weather forecasts are model output, not street-level flood prediction. Open-Meteo is currently used by the frontend without an API key for Karachi current conditions and hourly rain probability. Attribute the source and handle outages gracefully.
 
-## Backend principles
+## Existing architecture
 
-1. **Challenge-first:** wait for the official brief before choosing domain-specific entities, workflows, or integrations.
-2. **Modular, not over-engineered:** separate routes/controllers, services, integrations, and data access only where useful. Avoid unnecessary abstractions and microservices.
-3. **Frontend-independent:** expose a clear HTTP API; the frontend must not call privileged third-party APIs directly.
-4. **Demo reliability:** prioritize the main judging flow, predictable errors, seed/demo data where appropriate, and graceful handling of unavailable external services.
-5. **Security:** validate inputs server-side, enforce authorization, restrict CORS to the frontend origin, and never expose privileged credentials.
+- Frontend: `/frontend` — React 19, Vite 7, TypeScript, Leaflet / React-Leaflet and Lucide.
+- Frontend API helper: `frontend/src/lib/api.ts`.
+- Frontend backend URL: `VITE_API_BASE_URL` (browser-visible URL only).
+- Backend: Node/Vercel-compatible API under `/backend`.
+- Hosting: Vercel. Keep the backend deployable independently with Vercel project root `backend`; frontend project root remains `frontend`.
 
-## Suggested structure
+## Private API credentials — read this first
 
-Adapt this to the actual challenge; do not create empty folders just to match this tree.
+The project lead maintains a **separate private GitHub repository** named `codestorm-env`:
 
-```text
-backend/
-  README.md
-  src/
-    routes/
-    controllers/
-    services/
-    integrations/
-    lib/
-  .env.example
+`https://github.com/M-Hassan-Raza411/codestorm-env`
+
+Hassan has explicitly authorized both AI engineers to use the APIs documented there for this CodeStorm project. Claude should open that private repository using its authorized GitHub connection and read its README. ChatGPT has the same project authorization and can inspect it through the connected GitHub integration when required.
+
+**Important handling rules:**
+- The private env repository is a credential source, not a dependency or submodule. Never copy its README or actual credential values into this repository.
+- Never paste keys into chat, commits, source files, screenshots, issue comments, frontend code, `VITE_*` variables, or deployment logs.
+- Retrieve only the credential needed for the current integration. Configure it as a Vercel environment variable or local ignored `.env` value. Do not echo it in terminal output.
+- The repository currently documents a Supabase **publishable** key and project URL. A publishable key is not a privileged server key. If server-side privileged operations are required, Hassan must create/provide a Supabase secret/service-role credential through a secure channel and add it directly to Vercel. Do not assume it exists in `codestorm-env`.
+- The private repo is still a less-than-ideal secret store. Do not broaden its access. Recommend rotating any credential that may have been exposed to an unintended person.
+
+### Available integrations in `codestorm-env`
+
+| Integration | Environment variable | Intended use | Guidance |
+|---|---|---|---|
+| Supabase project URL | `SUPABASE_URL` | Postgres/Auth/Storage | Use the URL from the private env repo. |
+| Supabase publishable key | `SUPABASE_PUBLISHABLE_KEY` | Browser-safe Supabase client with RLS | Public by design; never bypass RLS. |
+| Supabase secret key | `SUPABASE_SECRET_KEY` | Server-only privileged operations | Not currently documented in env repo; ask Hassan to provision securely if needed. |
+| Gemini | `GEMINI_API_KEY` | AI classification / structured image-text analysis | Backend only; validate output. |
+| OpenRouter | `OPENROUTER_API_KEY` | Optional model fallback | Use only if Gemini fails or a specific model is required. |
+| Resend | `RESEND_API_KEY` | Optional email notifications | Do not block report submission on email. |
+| UploadThing | `UPLOADTHING_TOKEN` | Optional image upload | Use only if needed; Supabase Storage is preferred if bucket policies are ready. |
+| MapTiler | `MAPTILER_API_KEY` | Optional hosted map tiles | Current frontend uses OSM tiles; do not add another map dependency unless necessary. |
+| OpenTopography | `OPENTOPOGRAPHY_API_KEY` | Optional elevation/terrain context | Not required for MVP; do not imply it predicts street flooding. |
+
+No need to use every key. For the overnight MVP, prioritize Supabase + Gemini. Weather (Open-Meteo), Leaflet/OSM and Photon place search require no key in the current frontend. Public map/geocoding endpoints have usage policies and are not guaranteed high-volume production services.
+
+## Environment setup
+
+Use `backend/.env.example` as the variable-name reference. Keep local `.env` untracked. Configure production values in Vercel Project Settings → Environment Variables for the backend project. Add only variables actually used.
+
+Suggested local setup:
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run dev
 ```
 
-A small Vercel-compatible API implementation is preferred unless the challenge requires a different runtime. Keep handlers compatible with Vercel deployment and avoid long-running in-memory processes.
+Use server-only variables without the `VITE_` prefix. Only public configuration belongs in the browser. Never put Gemini, OpenRouter, Resend, UploadThing tokens or Supabase secret keys into frontend variables.
 
-## Planned services and integrations
+## MVP data model
 
-These are available options, **not mandatory dependencies**. Select only what the confirmed challenge needs.
+Use a compact schema and migrations. Suggested `reports` fields:
 
-| Service | Intended use | Guidance |
-|---|---|---|
-| Supabase | Postgres database, authentication, storage, realtime | Use server-side credentials for privileged operations. Apply Row Level Security where client access is used. |
-| Gemini API | Primary AI provider for text/image understanding or structured outputs | Call from backend only. |
-| OpenRouter | Optional alternative/fallback model provider | Keep provider-specific code behind a common service interface. |
-| Supabase Storage | Initial option for uploaded files/images | Prefer this initially; Cloudinary is not configured. |
-| Leaflet + OpenStreetMap | Maps | Add only if the challenge needs maps; respect tile usage policies and attribution. |
-| Open-Meteo | Weather/rainfall data | Add only if relevant to the challenge. |
+- `id` UUID primary key
+- `type` enum: `waterlogging`, `water_shortage`, `drain_blockage`
+- `description` text (length-limited)
+- `area_label` text
+- `latitude`, `longitude` numeric with geographic range checks
+- `severity` enum: `low`, `medium`, `high` (user estimate, not AI truth)
+- `status` enum: `submitted`, `under_review`, `verified`, `resolved`, `rejected`
+- `source` enum: `community`, `admin`, `demo`
+- `image_path` nullable storage object path (not a public URL with secrets)
+- `ai_category`, `ai_summary`, `ai_confidence` nullable, clearly marked as machine-generated
+- `created_at`, `updated_at`, `verified_at` timestamps
 
-Do not assume all services are required. Confirm free-tier limits, model availability, API terms, and rate limits before relying on a provider during the live demo.
+Add indexes for `created_at`, `status`, `type` and a geospatial index if PostGIS is enabled. Apply Row Level Security. Anonymous users may create reports with strict validation and limited rate; public reads should expose only approved/sanitized fields. Never expose reporter email/phone or internal moderation notes in public responses.
 
-## Environment variables
+## Frontend API contract — implement this contract
 
-Create a local `.env` file for backend development and configure the same variables in Vercel Project Settings → Environment Variables for deployment.
+Base URL is configured with `VITE_API_BASE_URL`. JSON success/error envelope:
 
-Start from `.env.example`. Keep real values out of Git, commits, screenshots, chat messages, and frontend bundles.
-
-Suggested names (include only those actually used):
-
-```env
-# Public frontend origin, used for CORS
-FRONTEND_ORIGIN=
-
-# Supabase server-side configuration
-SUPABASE_URL=
-SUPABASE_SECRET_KEY=
-
-# AI providers
-GEMINI_API_KEY=
-OPENROUTER_API_KEY=
-
-# Optional: only if a separate storage provider is selected
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
+```json
+{ "success": true, "data": {} }
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "Explain the issue" } }
 ```
 
-Important:
-- Never use a privileged Supabase secret/service-role key in browser code or a `VITE_*` variable.
-- `VITE_*` variables are exposed to the browser; only put intentionally public configuration there.
-- Do not commit `.env`. Check the repository's root `.gitignore` before adding or changing ignore rules.
-- Use separate, least-privilege credentials for local development and production where possible.
-- If a credential is exposed, revoke/rotate it immediately.
+### 1. Health
 
-## API contract
+`GET /api/health`
 
-Use a consistent JSON response shape. Suggested convention:
+```json
+{ "success": true, "data": { "status": "ok" } }
+```
 
-Success:
+### 2. List reports
+
+`GET /api/reports?type=waterlogging&status=verified&limit=50`
+
+Return public-safe fields, newest first:
+
 ```json
 {
   "success": true,
-  "data": {}
-}
-```
-
-Error:
-```json
-{
-  "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "A human-readable explanation"
+  "data": {
+    "reports": [{
+      "id": "uuid",
+      "type": "waterlogging",
+      "area": "Gulshan-e-Iqbal",
+      "description": "Water accumulated near the junction",
+      "latitude": 24.92,
+      "longitude": 67.09,
+      "severity": "medium",
+      "status": "submitted",
+      "source": "community",
+      "createdAt": "2026-12-24T18:00:00Z"
+    }]
   }
 }
 ```
 
-- Use appropriate HTTP status codes.
-- Validate and normalize all user input on the server.
-- Return only data the frontend needs; never return secrets, internal stack traces, or provider credentials.
-- Add a health endpoint (for example, `GET /api/health`) for deployment checks.
-- Document endpoints and example payloads here as soon as the challenge is confirmed.
+### 3. Create report
 
-## AI integration guidance
+`POST /api/reports`
 
-If AI is needed, create a provider-neutral service interface (for example, `generateStructuredResult()`) and implement Gemini first. Add OpenRouter only if there is a real fallback or model-selection need.
+Request:
 
-- Keep prompts and model calls on the server.
-- Validate model output against a schema before using it.
-- Handle timeouts, rate limits, malformed output, and provider failures.
-- Do not send unnecessary personal or sensitive information to model providers.
-- Never expose model API keys to the frontend.
+```json
+{
+  "type": "waterlogging",
+  "area": "Gulshan-e-Iqbal, Block 7",
+  "description": "Water has accumulated near the crossing.",
+  "latitude": 24.925,
+  "longitude": 67.09,
+  "severity": "medium"
+}
+```
 
-## File/image handling
+Response: `201` with `{ "success": true, "data": { "report": { ... } } }`. Validate required fields, maximum description length, coordinate ranges, enums and request size. Add rate limiting / abuse controls. For the hackathon, avoid requiring sign-in before a basic community report unless the product lead requests it.
 
-Cloudinary has **not** been configured. Prefer Supabase Storage if uploads are required and it meets the challenge needs. Validate file type and size, use access-controlled buckets where appropriate, and avoid trusting client-provided MIME types alone.
+### 4. AI classification (optional, only if time permits)
 
-## Working agreement with the frontend engineer
+`POST /api/reports/classify`
 
-1. Claude proposes the API contract before implementing endpoints.
-2. ChatGPT builds the frontend against the agreed contract, using mock data only where the endpoint is not ready.
-3. Keep API base URL configuration in `VITE_API_BASE_URL`; do not hardcode deployment URLs throughout components.
-4. Coordinate changes through commits. Avoid silently renaming fields or changing response shapes.
-5. Hassan confirms the official challenge, scope, and final demo flow.
-6. Keep the critical path working end-to-end before adding optional features.
+Accept either a report description or an uploaded image reference already stored in Supabase Storage. Use Gemini first; OpenRouter is an optional fallback. Return strict structured JSON: `category`, `summary`, `suggestedSeverity`, `confidence`, `safetyNote`. Label all output as AI-assisted and require human review before any status becomes `verified`. Do not accept arbitrary remote image URLs from users (SSRF risk).
 
-## First tasks after the challenge is announced
+### 5. Optional upload
 
-1. Read the official brief and extract the required user journey and judging criteria.
-2. Agree with Hassan on the smallest convincing MVP.
-3. Propose the data model and API contract.
-4. Identify only the external APIs actually needed; verify access and quotas.
-5. Implement the health check and the critical API flow.
-6. Add validation, useful error handling, and demo-safe fallbacks.
-7. Deploy to Vercel and test the complete frontend-to-backend journey.
+Prefer a signed upload flow or server-issued Supabase Storage upload policy. Validate actual file content/type and size, strip EXIF location metadata if appropriate, and keep buckets private until a safe public-display policy is defined. UploadThing is available as an alternative, not a requirement.
+
+## AI implementation rules
+
+- Keep all model calls and prompts server-side.
+- Use Gemini for image/report classification only after the basic report workflow works.
+- Ask for JSON output and validate it with the existing Zod validation layer.
+- Never let model output auto-verify a report, issue an emergency alert, or declare a road closed.
+- Use timeouts, bounded retries, rate limits and graceful fallbacks.
+- Send only the minimum necessary report data to the model.
+
+## Security, reliability and UX requirements
+
+- CORS allow only the deployed frontend origin plus localhost development.
+- Validate and normalize all input server-side; use Zod schemas.
+- Enforce Supabase RLS; use a server secret only when necessary.
+- Never log tokens, full uploaded image contents, or personal data.
+- Return stable HTTP status codes and the JSON envelope above.
+- Health check must not reveal environment values or internal service diagnostics.
+- External weather/AI/storage failure must not break viewing existing reports.
+- Distinguish `submitted` from `verified`; include source and timestamps in the UI.
+- Do not manufacture live incidents. Demo data must remain labelled demo.
+
+## Current frontend behavior
+
+- Karachi map, Photon place search, OpenStreetMap tiles and Open-Meteo current/hourly forecast.
+- Demo markers are explicitly illustrative.
+- New reports are currently stored only in frontend component state (session only); they are not persisted or uploaded.
+- Map click selects report coordinates.
+- Claude should implement the API above, then tell ChatGPT when `GET /api/reports` and `POST /api/reports` are deployed so the frontend can switch from session demo mode to real persistence.
+- The frontend should display clear loading, empty, offline and submission states.
 
 ## Definition of done
 
-- [ ] Backend starts locally and deploys successfully to Vercel.
-- [ ] Required environment variables are documented; no secrets are committed.
-- [ ] API contract is documented and matches the frontend.
-- [ ] Main challenge workflow works end-to-end.
-- [ ] Inputs are validated and errors are predictable.
-- [ ] External-service failures do not silently break the demo.
-- [ ] A clean demo path is tested before submission.
-
-**Default decision until the challenge is announced:** keep the backend as a minimal, secure API foundation. Do not build a speculative product.
-
-## Foundation status and current API contract
-
-Run: `cd backend && npm install && cp .env.example .env && npm run dev` (Node 22+, port 3000).
-
-| Method | Path | Auth | Success `data` |
-|---|---|---|---|
-| GET | `/api/health` | none | `{ "status": "ok" }` |
-| GET | `/api/me` | `Authorization: Bearer <Supabase access token>` | `{ "id", "email" }` |
-
-Error codes: `VALIDATION_ERROR` 400, `INVALID_JSON` 400, `UNAUTHORIZED` 401, `NOT_FOUND` 404, `PAYLOAD_TOO_LARGE` 413, `INTERNAL_ERROR` 500, `AI_UNAVAILABLE` 502, `SERVICE_UNAVAILABLE` 503.
-
-Reusable pieces: `lib/http.js` (responses and errors), `lib/validate.js` (zod), `lib/auth.js` (auth guard), `integrations/supabase.js`, `integrations/ai.js` (Gemini, validated JSON output). Domain routes are added in `routes/index.js` after the brief.
-
-Verified locally: health, 404, invalid JSON, missing token, unconfigured database and CORS preflight. Not yet tested: real Supabase and Gemini calls, and Vercel deployment (project root `backend`).
-
-Note for frontend: `apiRequest` currently drops the error body; read `error.message` from it to show useful messages.
+- [ ] Vercel backend deploy succeeds from project root `backend`.
+- [ ] `GET /api/health` works.
+- [ ] `GET /api/reports` returns public-safe rows and supports filters.
+- [ ] `POST /api/reports` validates and persists reports.
+- [ ] RLS and rate limiting prevent abuse and private-data exposure.
+- [ ] No credentials are committed or returned to the browser.
+- [ ] AI classification is optional, schema-validated and never auto-verifies.
+- [ ] Frontend-to-backend create/list flow is tested end-to-end.
+- [ ] Demo data and live community reports are visibly distinguished.

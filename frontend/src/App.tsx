@@ -1,127 +1,117 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown,
-  CircleHelp, Command, Compass, FileText, Gauge, Layers3, MapPinned,
-  Menu, Plus, Search, Settings2, ShieldCheck, Sparkles, X, Zap,
+  Activity, ArrowUpRight, Bell, ChevronDown, CircleHelp, CloudRain,
+  Droplets, FileWarning, Gauge, Layers3, MapPin, Menu, Plus, Search,
+  ShieldCheck, Waves, X, Zap,
 } from 'lucide-react'
 import MapPanel from './components/MapPanel'
-import './styles/enhancements.css'
+import './styles/paani.css'
 
-type NavItem = { label: string; icon: typeof Gauge; section: string }
+type View = 'Overview' | 'Live map' | 'Reports' | 'Insights'
 
-const navItems: NavItem[] = [
-  { label: 'Overview', icon: Gauge, section: 'WORKSPACE' },
-  { label: 'Reports', icon: FileText, section: 'WORKSPACE' },
-  { label: 'Live map', icon: MapPinned, section: 'WORKSPACE' },
-  { label: 'Insights', icon: Activity, section: 'WORKSPACE' },
-  { label: 'Integrations', icon: Layers3, section: 'SYSTEM' },
-  { label: 'Settings', icon: Settings2, section: 'SYSTEM' },
+const nav: { label: View; icon: typeof Gauge }[] = [
+  { label: 'Overview', icon: Gauge },
+  { label: 'Live map', icon: MapPin },
+  { label: 'Reports', icon: FileWarning },
+  { label: 'Insights', icon: Activity },
 ]
 
-const setupItems = [
-  { number: '01', title: 'Define the challenge', detail: 'Add the official problem statement and success criteria.', icon: Compass },
-  { number: '02', title: 'Connect your data', detail: 'Choose the data sources and services your solution needs.', icon: Layers3 },
-  { number: '03', title: 'Shape the experience', detail: 'Enable only the workflows that solve the problem.', icon: Sparkles },
+const demoReports = [
+  { area: 'Gulshan-e-Iqbal', issue: 'Waterlogging', time: '12 min ago', level: 'High' },
+  { area: 'North Nazimabad', issue: 'Drain blockage', time: '28 min ago', level: 'Medium' },
+  { area: 'DHA Phase 2', issue: 'Water shortage', time: '46 min ago', level: 'Low' },
 ]
+
+function FloodIllustration() {
+  return (
+    <svg className="flood-illustration" viewBox="0 0 440 280" role="img" aria-label="Illustration of a city street, rainfall and water level monitoring">
+      <defs>
+        <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#9BD7D1" stopOpacity=".8"/><stop offset="1" stopColor="#397F80" stopOpacity=".35"/></linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#D8E9DF"/><stop offset="1" stopColor="#A7C9BD"/></linearGradient>
+      </defs>
+      <circle cx="325" cy="78" r="76" fill="#D6E9DC" opacity=".55"/>
+      <path d="M0 185 50 153 96 168 151 127 205 158 264 119 318 154 370 125 440 162V280H0Z" fill="#789D91" opacity=".3"/>
+      <path d="M20 180V91h64v89M93 180V61h76v119M179 180v-75h54v75M247 180V84h75v96M335 180v-54h64v54" fill="url(#sky)" stroke="#587B70" strokeWidth="2"/>
+      <path d="M35 111h12v15H35zm24 0h12v15H59zm48-30h13v17h-13zm25 0h13v17h-13zm-25 30h13v17h-13zm25 0h13v17h-13zm68 10h12v16h-12zm21 0h12v16h-12zm44-21h14v18h-14zm26 0h14v18h-14zm-26 29h14v18h-14zm26 0h14v18h-14zm65 3h12v15h-12zm23 0h12v15h-12z" fill="#628A7C" opacity=".65"/>
+      <path d="M0 187c42-13 76 13 116 0s75-12 114 0 76 13 114 0 64-10 96 0v93H0Z" fill="url(#water)"/>
+      <path d="M0 212c43-10 76 10 117 0s77-10 114 0 76 10 114 0 64-8 95 0M0 244c43-10 76 10 117 0s77-10 114 0 76 10 114 0 64-8 95 0" fill="none" stroke="#E3F4E9" strokeWidth="2" opacity=".7"/>
+      <path d="M284 0v38m28-25v34m-64-18v22m-190-38v27" stroke="#5E9A9A" strokeWidth="3" strokeLinecap="round" opacity=".75"/>
+      <g transform="translate(295 50)"><circle r="28" fill="#F3F8EF" stroke="#8CB6A5" strokeWidth="2"/><path d="M0-13v13l10 7" fill="none" stroke="#477E73" strokeWidth="3" strokeLinecap="round"/><circle r="3" fill="#477E73"/></g>
+      <g transform="translate(86 200)"><circle r="19" fill="#F5F8ED" stroke="#B6D1B9" strokeWidth="2"/><path d="M0-9v18M-9 0H9" stroke="#538A79" strokeWidth="2.5" strokeLinecap="round"/></g>
+    </svg>
+  )
+}
 
 function App() {
-  const [active, setActive] = useState('Overview')
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [notice, setNotice] = useState(false)
-  const [query, setQuery] = useState('')
+  const [active, setActive] = useState<View>('Overview')
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [showSearch, setShowSearch] = useState(false)
 
-  const filteredNav = useMemo(
-    () => navItems.filter((item) => item.label.toLowerCase().includes(query.toLowerCase())),
-    [query],
-  )
-
-  const pageTitle = active === 'Overview' ? 'Your command centre' : active
-  const PageIcon = navItems.find((item) => item.label === active)?.icon ?? Gauge
+  const title = active === 'Overview' ? 'Karachi water watch' : active === 'Live map' ? 'Incident map' : active === 'Reports' ? 'Community reports' : 'City insights'
 
   return (
-    <div className="app-shell">
-      <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
-        <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setActive('Overview') }}>
-          <span className="brand-mark"><Command size={18} strokeWidth={2.2} /></span>
-          <span className="brand-copy"><strong>fieldwork<span>.</span></strong><small>CODESTORM WORKSPACE</small></span>
+    <div className="paani-shell">
+      <aside className={`paani-sidebar ${mobileOpen ? 'is-open' : ''}`}>
+        <a className="paani-brand" href="#home" onClick={(e) => { e.preventDefault(); setActive('Overview') }}>
+          <span className="brand-symbol"><Waves size={22} strokeWidth={2.4}/></span>
+          <span><strong>paani<span>.</span>alert</strong><small>KARACHI · CIVIC INTELLIGENCE</small></span>
         </a>
-        <button className="workspace-switcher" onClick={() => setActive('Overview')}>
-          <span className="workspace-avatar">C</span>
-          <span className="workspace-name"><strong>CodeStorm 2026</strong><small>Personal workspace</small></span>
-          <ChevronDown size={15} />
-        </button>
-        <div className="side-label">YOUR WORKSPACE</div>
-        <nav className="main-nav" aria-label="Main navigation">
-          {navItems.filter((item) => item.section === 'WORKSPACE').map((item) => {
-            const Icon = item.icon
-            return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMenuOpen(false) }}><Icon size={17} /><span>{item.label}</span>{item.label === 'Reports' && <span className="nav-count">—</span>}</button>
-          })}
+        <div className="workspace-chip"><span className="workspace-avatar">K</span><span><b>Karachi Region</b><small>Community network</small></span><ChevronDown size={15}/></div>
+        <div className="nav-caption">MONITOR</div>
+        <nav className="paani-nav">
+          {nav.map(({ label, icon: Icon }) => <button key={label} className={active === label ? 'active' : ''} onClick={() => { setActive(label); setMobileOpen(false) }}><Icon size={17}/><span>{label}</span>{label === 'Reports' && <i>03</i>}</button>)}
         </nav>
-        <div className="side-label system-label">CONFIGURATION</div>
-        <nav className="main-nav" aria-label="Configuration">
-          {navItems.filter((item) => item.section === 'SYSTEM').map((item) => {
-            const Icon = item.icon
-            return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMenuOpen(false) }}><Icon size={17} /><span>{item.label}</span></button>
-          })}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="readiness-card">
-            <div className="readiness-icon"><ShieldCheck size={17} /></div>
-            <strong>Built to adapt.</strong>
-            <p>Your workspace is ready. The product takes shape when the challenge is announced.</p>
-            <div className="readiness-track"><span /></div>
-            <small>FOUNDATION READY <b>01 / 03</b></small>
-          </div>
-          <button className="profile-row" onClick={() => setActive('Settings')}>
-            <span className="profile-avatar">HR</span><span><strong>Project lead</strong><small>CodeStorm team</small></span><ChevronDown size={14} />
-          </button>
+        <div className="sidebar-note">
+          <span className="note-icon"><ShieldCheck size={17}/></span>
+          <b>Community-powered.</b>
+          <p>Reports help neighbours understand local conditions. Verify critical information before acting.</p>
+          <div className="note-rule"><span/></div>
+          <small>TRUST STARTS WITH TRANSPARENCY</small>
         </div>
+        <button className="user-profile" onClick={() => setActive('Insights')}><span className="user-avatar">HR</span><span><b>Project team</b><small>CodeStorm 2026</small></span><CircleHelp size={16}/></button>
       </aside>
-      {menuOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-      <main className="main-area">
-        <header className="topbar">
-          <div className="breadcrumbs"><button className="mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu size={19} /></button><span>Workspace</span><span className="crumb-slash">/</span><strong>{active}</strong></div>
-          <div className="top-actions">
-            <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)}><Search size={15} /><span>Search</span><kbd>⌘ K</kbd></button>
-            <button className={`icon-button ${notice ? 'notice-active' : ''}`} aria-label="Notifications" onClick={() => setNotice(!notice)}><Bell size={17} /><i /></button>
-            <span className="top-divider" />
-            <button className="help-button" onClick={() => setActive('Settings')}><CircleHelp size={16} /><span>Help</span></button>
+      {mobileOpen && <button className="sidebar-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)}/>}
+      <main className="paani-main">
+        <header className="paani-topbar">
+          <div className="crumbs"><button className="mobile-toggle" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><span>Karachi Region</span><b>/</b><strong>{active}</strong></div>
+          <div className="topbar-actions">
+            <button className="top-search" onClick={() => setShowSearch(!showSearch)}><Search size={15}/><span>Search area</span><kbd>/</kbd></button>
+            <span className="topbar-divider"/>
+            <span className="system-indicator"><i/> SYSTEM ONLINE</span>
           </div>
+          {showSearch && <form className="global-search" onSubmit={(e) => { e.preventDefault(); setActive('Live map'); setShowSearch(false) }}><Search size={16}/><input autoFocus placeholder="Search an area in Karachi…" value={search} onChange={(e) => setSearch(e.target.value)}/><button type="button" onClick={() => setShowSearch(false)}><X size={15}/></button><small>Open the live map to search and zoom to a location.</small></form>}
         </header>
-        {searchOpen && <div className="search-panel"><Search size={17} /><input autoFocus placeholder="Search workspace..." value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearchOpen(false); setQuery('') } if (event.key === 'Enter' && filteredNav[0]) { setActive(filteredNav[0].label); setSearchOpen(false); setQuery('') } }} /><button aria-label="Close search" onClick={() => { setSearchOpen(false); setQuery('') }}><X size={16} /></button><div className="search-results">{filteredNav.map((item) => <button key={item.label} onClick={() => { setActive(item.label); setSearchOpen(false); setQuery('') }}><item.icon size={15} />{item.label}<ArrowUpRight size={13} /></button>)}</div></div>}
-        {notice && <div className="notice-popover"><strong>You're all caught up.</strong><p>Workspace notifications will appear here.</p></div>}
-        <div className="content-wrap">
-          <div className="page-heading">
-            <div><div className="eyebrow"><span className="eyebrow-dot" /> CODESTORM / 2026</div><h1>{pageTitle}<span className="heading-period">.</span></h1><p className="page-subtitle">{active === 'Overview' ? 'A clear view of what’s ready, what’s next, and what needs your attention.' : active === 'Live map' ? 'Explore the city with live, key-free weather data and open map tiles.' : `Your ${active.toLowerCase()} workspace. Modules can be tailored to the official challenge.`}</p></div>
-            <div className="heading-actions"><span className="live-status"><span /> SYSTEM READY</span><button className="primary-button" onClick={() => setActive('Settings')}><Plus size={16} /> Configure workspace</button></div>
+        <div className="paani-content">
+          <div className="page-top">
+            <div><div className="overline"><span/> CODESTORM 2026 <b>·</b> WATER & RAIN</div><h1>{title}<span>.</span></h1><p>{active === 'Overview' ? 'A clearer picture of water conditions, one neighbourhood at a time.' : active === 'Live map' ? 'Explore reported water issues and weather context across the city.' : active === 'Reports' ? 'See what the community is reporting and add a local observation.' : 'Understand patterns and weather context behind local water reports.'}</p></div>
+            <button className="report-cta" onClick={() => setActive('Live map')}><Plus size={17}/> Report an issue</button>
           </div>
-          {active === 'Overview' ? (
-            <>
-              <section className="briefing-banner">
-                <div className="banner-orb orb-one" /><div className="banner-orb orb-two" />
-                <div className="banner-content"><div className="banner-kicker"><Sparkles size={14} /> THE STARTING POINT</div><h2>The challenge is the brief.<br /><em>Everything else is preparation.</em></h2><p>We’ve set up the foundation. Once the official problem is revealed, this workspace can become the product it needs to be — without rebuilding from scratch.</p><button className="banner-link" onClick={() => setActive('Settings')}>Explore the foundation <ArrowUpRight size={15} /></button></div>
-                <div className="banner-stamp"><span>CS</span><small>BUILD<br />WITH<br />PURPOSE</small></div>
-              </section>
-              <section className="metrics-grid" aria-label="Workspace status">
-                <article className="metric-card"><div className="metric-top"><span>CHALLENGE STATUS</span><span className="metric-icon violet"><Compass size={16} /></span></div><div className="metric-value metric-text">Awaiting brief</div><div className="metric-foot"><span className="metric-muted">Official track not announced</span></div></article>
-                <article className="metric-card"><div className="metric-top"><span>ACTIVE MODULES</span><span className="metric-icon blue"><Layers3 size={16} /></span></div><div className="metric-value">01</div><div className="metric-foot"><span className="metric-muted">Interactive city map online</span></div></article>
-                <article className="metric-card"><div className="metric-top"><span>DATA CONNECTIONS</span><span className="metric-icon green"><Zap size={16} /></span></div><div className="metric-value">01</div><div className="metric-foot"><span className="metric-muted">Open-Meteo · no API key</span></div></article>
-                <article className="metric-card"><div className="metric-top"><span>BUILD READINESS</span><span className="metric-icon amber"><Activity size={16} /></span></div><div className="metric-value">01<span className="metric-denom"> / 03</span></div><div className="metric-foot"><span className="metric-positive"><ArrowUpRight size={13} /> Foundation in place</span></div></article>
-              </section>
-              <div className="section-heading"><div><span className="section-kicker">YOUR NEXT MOVES</span><h3>Start with the essentials</h3><p>Three decisions turn this foundation into a focused product.</p></div><button className="text-action" onClick={() => setActive('Settings')}>View setup <ArrowUpRight size={14} /></button></div>
-              <section className="setup-grid">
-                {setupItems.map((item) => { const Icon = item.icon; return <button className="setup-card" key={item.number} onClick={() => setActive(item.number === '02' ? 'Integrations' : 'Settings')}><div className="setup-card-top"><span>{item.number}</span><Icon size={18} /></div><h4>{item.title}</h4><p>{item.detail}</p><div className="setup-card-bottom"><span>OPEN STEP</span><ArrowUpRight size={15} /></div></button> })}
-              </section>
-              <section className="bottom-grid">
-                <article className="activity-panel"><div className="panel-heading"><div><span className="section-kicker">ACTIVITY</span><h3>Recent activity</h3></div><span className="stack-status"><Check size={12} /> UP TO DATE</span></div><div className="empty-activity"><span className="empty-icon"><Activity size={18} /></span><div><strong>A clean slate.</strong><p>Project updates, reports, and team actions will show up here.</p></div><span className="empty-time">—</span></div></article>
-                <article className="stack-panel"><div className="panel-heading"><div><span className="section-kicker">FOUNDATION</span><h3>Under the hood</h3></div><span className="stack-status"><Check size={12} /> READY</span></div><div className="stack-list"><div><span className="stack-symbol react-symbol">R</span><span><strong>React + TypeScript</strong><small>Frontend foundation</small></span><Check size={15} /></div><div><span className="stack-symbol api-symbol"><Zap size={15} /></span><span><strong>Open-Meteo + OSM</strong><small>Live weather and map tiles</small></span><Check size={15} /></div><div><span className="stack-symbol deploy-symbol"><Command size={15} /></span><span><strong>Vercel deployment</strong><small>Production pipeline</small></span><Check size={15} /></div></div></article>
-              </section>
-            </>
-          ) : active === 'Live map' ? <MapPanel /> : (
-            <section className="module-placeholder"><div className="module-icon"><PageIcon size={24} /></div><span className="section-kicker">CONFIGURABLE MODULE</span><h2>{active} will take shape here.</h2><p>This area is intentionally unopinionated until the official challenge is announced. We’ll add only the workflows, data, and interactions the problem actually requires.</p><button className="primary-button" onClick={() => setActive('Overview')}>Back to overview <ArrowDownRight size={15} /></button></section>
-          )}
-          <footer className="app-footer"><span><span className="footer-mark">✳</span> Made for the work that matters.</span><span>CODESTORM 2026 <i /> FOUNDATION V0.2</span></footer>
+          {active === 'Overview' && <>
+            <section className="hero-card">
+              <div className="hero-copy"><div className="hero-label"><span/> A MORE INFORMED KARACHI</div><h2>When water rises,<br/><em>every minute matters.</em></h2><p>Paani Alert brings neighbourhood reports, rainfall context and location intelligence into one place — helping people make better-informed decisions.</p><button onClick={() => setActive('Live map')}>Explore the live map <ArrowUpRight size={16}/></button><div className="hero-trust"><ShieldCheck size={14}/> Community reports are labelled and never presented as official alerts.</div></div>
+              <FloodIllustration/>
+              <div className="hero-index">01 <i/> 04</div>
+            </section>
+            <section className="stats-row">
+              <article><span className="stat-icon aqua"><Droplets size={17}/></span><div><small>COMMUNITY REPORTS</small><strong>03</strong><em>Illustrative demo data</em></div></article>
+              <article><span className="stat-icon amber"><CloudRain size={17}/></span><div><small>WEATHER CONTEXT</small><strong>Live</strong><em>Open-Meteo · Karachi</em></div></article>
+              <article><span className="stat-icon mint"><MapPin size={17}/></span><div><small>AREAS IN VIEW</small><strong>03</strong><em>Sample locations only</em></div></article>
+              <article><span className="stat-icon lilac"><Zap size={17}/></span><div><small>REPORT STATUS</small><strong>Session demo</strong><em>Backend connection pending</em></div></article>
+            </section>
+            <div className="section-head"><div><span className="section-eyebrow">CITY PULSE</span><h3>What’s happening around the city</h3></div><button onClick={() => setActive('Reports')}>View all reports <ArrowUpRight size={14}/></button></div>
+            <section className="overview-grid">
+              <div className="reports-card"><div className="card-top"><div><span className="section-eyebrow">LATEST OBSERVATIONS</span><h3>Neighbourhood reports</h3></div><span className="demo-pill">DEMO DATA</span></div>
+                {demoReports.map((r) => <div className="report-row" key={r.area}><span className={`severity-dot ${r.level.toLowerCase()}`}/><div><b>{r.issue}</b><small>{r.area} · {r.time}</small></div><span className={`severity-tag ${r.level.toLowerCase()}`}>{r.level}</span></div>)}
+                <button className="view-reports" onClick={() => setActive('Reports')}>Browse community reports <ArrowUpRight size={14}/></button>
+              </div>
+              <div className="why-card"><div className="why-art"><Waves size={28}/><span/><span/></div><span className="section-eyebrow">BUILT FOR THE GROUND REALITY</span><h3>Local signals.<br/>Clearer decisions.</h3><p>Bring resident observations and rainfall forecasts together without confusing model data with verified incidents.</p><div className="why-foot"><span><ShieldCheck size={14}/> Transparent by design</span><span>PAANI / 01</span></div></div>
+            </section>
+            <div className="map-preview"><div><span className="section-eyebrow">EXPLORE KARACHI</span><h3>See the city, not just the numbers.</h3><p>Browse the map, search neighbourhoods and inspect clearly labelled demo incidents.</p></div><button onClick={() => setActive('Live map')}>Open incident map <ArrowUpRight size={15}/></button></div>
+          </>}
+          {(active === 'Live map' || active === 'Reports') && <MapPanel initialMode={active === 'Reports' ? 'reports' : 'map'}/>}
+          {active === 'Insights' && <section className="insights-page"><div className="insight-banner"><span className="section-eyebrow">READ THE SIGNALS</span><h2>Weather is context.<br/><em>People are the ground truth.</em></h2><p>Forecasts can indicate rainfall potential, while community reports describe what residents are seeing. Paani Alert keeps those sources separate so the picture stays honest.</p><FloodIllustration/></div><div className="insight-cards"><article><CloudRain size={20}/><b>Forecast context</b><p>Rain probability and precipitation from Open-Meteo. Not a street-level flood prediction.</p></article><article><MapPin size={20}/><b>Neighbourhood reports</b><p>Location-tagged observations, clearly marked as community submitted and awaiting verification.</p></article><article><ShieldCheck size={20}/><b>Trust & verification</b><p>Future backend workflow: moderation, duplicate detection, status history and source timestamps.</p></article></div></section>}
+          <footer className="paani-footer"><span><Waves size={13}/> PAANI ALERT <i/> MADE FOR KARACHI</span><span>COMMUNITY SIGNALS · OPEN DATA · CLEAR CONTEXT</span></footer>
         </div>
       </main>
     </div>
