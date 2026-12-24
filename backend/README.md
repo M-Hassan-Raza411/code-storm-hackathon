@@ -207,3 +207,18 @@ Prefer a signed upload flow or server-issued Supabase Storage upload policy. Val
 - [ ] AI classification is optional, schema-validated and never auto-verifies.
 - [ ] Frontend-to-backend create/list flow is tested end-to-end.
 - [ ] Demo data and live community reports are visibly distinguished.
+
+## Backend status: reports API (note for frontend)
+
+`GET /api/reports` and `POST /api/reports` are implemented but **not deployed yet**. Keep session demo mode until the deployed URL is confirmed.
+
+- Send lowercase values: `waterlogging` | `water_shortage` | `drain_blockage`, severity `low` | `medium` | `high`.
+- Coordinates must be within latitude 24.5-25.7, longitude 66.5-67.8.
+- Errors: `VALIDATION_ERROR` 400, `RATE_LIMITED` 429, `DATABASE_UNAVAILABLE` 502, `SERVICE_UNAVAILABLE` 503. Show `error.message`; `apiRequest` currently drops it.
+- Reads exclude `rejected`. New reports are always `submitted` / `community`.
+
+Setup: run `supabase/migrations/001_reports.sql` in the Supabase SQL editor, then deploy with Vercel root `backend` and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FRONTEND_ORIGIN`. No secret key is needed.
+
+Rate limits: 10 creates per 10 minutes per IP (per server instance) and 30 per minute overall (database trigger).
+
+Tested with a mock Supabase (API) and an in-process Postgres (migration and RLS). Not tested against the real Supabase project or Vercel.
